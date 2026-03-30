@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🚀 نظام طلب الإجازات</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(45deg, #FF6B6B, #4ECDC4);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        .header h1 {
+            font-size: 2.2em;
+            margin-bottom: 10px;
+        }
+        .form-container {
+            padding: 40px;
+        }
+        .form-group {
+            margin-bottom: 25px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #333;
+            font-size: 1.1em;
+        }
+        input[type="number"], input[type="date"] {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 12px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+        input:focus {
+            outline: none;
+            border-color: #4ECDC4;
+            box-shadow: 0 0 0 3px rgba(78,205,196,0.1);
+        }
+        .days-counter {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #27ae60;
+            margin: 20px 0;
+            border: 3px solid #d4edda;
+        }
+        .btn {
+            width: 100%;
+            padding: 18px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.2em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 15px;
+        }
+        .btn-primary {
+            background: linear-gradient(45deg, #FF6B6B, #4ECDC4);
+            color: white;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(255,107,107,0.4);
+        }
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+        .requests-list {
+            max-height: 300px;
+            overflow-y: auto;
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+        .request-item {
+            background: white;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            border-right: 4px solid #4ECDC4;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        .status {
+            float: left;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: bold;
+        }
+        .status.new { background: #fff3cd; color: #856404; }
+        .status.saved { background: #d4edda; color: #155724; }
+        @media (max-width: 600px) {
+            .container { margin: 10px; }
+            .form-container { padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📋 نظام طلب الإجازات</h1>
+            <p>أدخل بياناتك وسيتم حساب الأيام تلقائياً</p>
+        </div>
+        
+        <div class="form-container">
+            <form id="vacationForm">
+                <div class="form-group">
+                    <label>🆔 رقمك الوظيفي:</label>
+                    <input type="number" id="empId" placeholder="مثال: 12345" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>📅 تاريخ البداية:</label>
+                    <input type="date" id="startDate" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>📅 تاريخ النهاية:</label>
+                    <input type="date" id="endDate" required>
+                </div>
+                
+                <div class="days-counter" id="daysCounter">
+                    عدد الأيام: <span id="days">0</span> يوم
+                </div>
+                
+                <button type="submit" class="btn btn-primary">➕ حفظ طلب الإجازة</button>
+                <button type="button" class="btn btn-secondary" onclick="clearForm()">🧹 مسح النموذج</button>
+            </form>
+            
+            <div class="requests-list" id="requestsList">
+                <h3>📄 الطلبات الأخيرة:</h3>
+                <div>لا توجد طلبات بعد...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('vacationForm');
+        const startDateInput = document.getElementById('startDate');
+        const endDateInput = document.getElementById('endDate');
+        const daysCounter = document.getElementById('daysCounter');
+        const daysSpan = document.getElementById('days');
+        const requestsList = document.getElementById('requestsList');
+        
+        // حساب الأيام تلقائياً
+        function calculateDays() {
+            const start = new Date(startDateInput.value);
+            const end = new Date(endDateInput.value);
+            
+            if (startDateInput.value && endDateInput.value && end >= start) {
+                const diffTime = Math.abs(end - start);
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
+                daysSpan.textContent = diffDays;
+                daysCounter.style.background = '#d4edda';
+            } else {
+                daysSpan.textContent = '0';
+                daysCounter.style.background = '#f8f9fa';
+            }
+        }
+        
+        // إضافة مستمعين للتواريخ
+        startDateInput.addEventListener('change', calculateDays);
+        endDateInput.addEventListener('change', calculateDays);
+        
+        // حفظ الطلب
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const empId = document.getElementById('empId').value;
+            const startDate = startDateInput.value;
+            const endDate = endDateInput.value;
+            const days = daysSpan.textContent;
+            
+            if (!empId || !startDate || !endDate || days == '0') {
+                alert('❌ يرجى إدخال جميع البيانات صحيحة!');
+                return;
+            }
+            
+            // إضافة للقائمة
+            addRequestToList(empId, startDate, endDate, days);
+            
+            // حفظ في Local Storage
+            saveRequest({empId, startDate, endDate, days});
+            
+            alert('🎉 تم حفظ طلب الإجازة بنجاح!\nعدد الأيام: ' + days);
+            
+            clearForm();
+        });
+        
+        // إضافة طلب للقائمة
+        function addRequestToList(empId, startDate, endDate, days) {
+            const div = document.createElement('div');
+            div.className = 'request-item';
+            div.innerHTML = `
+                <span class="status saved">✅ محفوظ</span>
+                <div><strong>رقم وظيفي:</strong> ${empId}</div>
+                <div><strong>من:</strong> ${new Date(startDate).toLocaleDateString('ar-SA')}</div>
+                <div><strong>إلى:</strong> ${new Date(endDate).toLocaleDateString('ar-SA')}</div>
+                <div><strong>الأيام:</strong> ${days}</div>
+            `;
+            requestsList.insertBefore(div, requestsList.firstChild);
+        }
+        
+        // حفظ في المتصفح
+        function saveRequest(request) {
+            let requests = JSON.parse(localStorage.getItem('vacationRequests') || '[]');
+            requests.unshift(request);
+            if (requests.length > 10) requests = requests.slice(0, 10);
+            localStorage.setItem('vacationRequests', JSON.stringify(requests));
+        }
+        
+        // تحميل الطلبات السابقة
+        function loadRequests() {
+            const requests = JSON.parse(localStorage.getItem('vacationRequests') || '[]');
+            requests.forEach(req => {
+                addRequestToList(req.empId, req.startDate, req.endDate, req.days);
+            });
+        }
+        
+        // مسح النموذج
+        function clearForm() {
+            document.getElementById('vacationForm').reset();
+            daysSpan.textContent = '0';
+            daysCounter.style.background = '#f8f9fa';
+        }
+        
+        // تحميل عند بدء الصفحة
+        window.onload = function() {
+            loadRequests();
+            // تاريخ اليوم افتراضي
+            const today = new Date().toISOString().split('T')[0];
+            startDateInput.value = today;
+        };
+    </script>
+</body>
+</html>
